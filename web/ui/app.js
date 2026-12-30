@@ -3,6 +3,14 @@
   const $ = (id) => document.getElementById(id);
   const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content || "";
 
+  // Browser engines from before the end of 2020 lack this.
+  if (!Element.prototype.replaceChildren) {
+    Element.prototype.replaceChildren = function (...nodes) {
+      this.textContent = "";
+      this.append(...nodes);
+    };
+  }
+
   // ---- Calls into the Go core: bound directly in the desktop app, otherwise
   // in a WebAssembly worker. The single-file versions carry the core inside
   // the page; the server version loads it from fixed files.
