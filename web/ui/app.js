@@ -182,16 +182,107 @@
     });
   };
 
+  // ---- Word prediction, for the word at the cursor. Only its own letters
+  // count: the last word follows from the other five, so completing it from
+  // them would hide a mistake from the self-check.
+  const field = $("words");
+  let matches = null, chosen = 0, moved = false, predictRun = 0, predicting = null, predictedFor = "";
+  const typing = () => document.activeElement === field;
+  const state = () => `${field.selectionStart},${field.selectionEnd},${field.value}`;
+  const suggest = async () => (await call("suggest", { words: field.value, cursor: field.selectionStart })).ok;
+
+  function hideMatches() {
+    predictRun++;
+    predicting = matches = null;
+    $("matches").hidden = true;
+    $("matches").replaceChildren();
+    $("predict-hint").hidden = false;
+    $("predict-count").textContent = "";
+    field.removeAttribute("aria-activedescendant");
+  }
+  function predict() {
+    if (state() === predictedFor) return predicting;
+    predictedFor = typing() ? state() : "";
+    if (!typing() || field.selectionStart !== field.selectionEnd) return hideMatches();
+    const run = ++predictRun;
+    predicting = suggest().then((r) => {
+      if (run !== predictRun) return; // edited in the meantime
+      progress(r);
+      if (!r.words.length) return hideMatches();
+      predicting = null;
+      matches = r;
+      moved = false;
+      $("matches").replaceChildren(...r.words.map((w, i) => {
+        const o = el("div", { id: "match-" + i, textContent: w });
+        o.setAttribute("role", "option");
+        o.onclick = () => accept(i);
+        return o;
+      }));
+      $("matches").hidden = false;
+      $("matches").scrollLeft = 0;
+      $("predict-hint").hidden = true;
+      $("predict-count").textContent = `${r.words.length} matching word${r.words.length > 1 ? "s" : ""}, Tab to choose ${r.words[0]}`;
+      choose(0);
+    });
+    return predicting;
+  }
+  function choose(i) {
+    chosen = i;
+    [...$("matches").children].forEach((o, j) => o.setAttribute("aria-selected", j === i));
+    if (moved) {
+      field.setAttribute("aria-activedescendant", "match-" + i);
+      $("matches").children[i].scrollIntoView({ block: "nearest", inline: "nearest" });
+    } else {
+      field.removeAttribute("aria-activedescendant");
+    }
+  }
+  function accept(i) {
+    const { words, start, end, position } = matches;
+    const last = end === field.value.length;
+    hideMatches();
+    field.setRangeText(words[i] + (last && position < 6 ? " " : ""), start, end, "end");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  // Keep the cursor, and a phone's keyboard, in the text field.
+  $("matches").onmousedown = (e) => e.preventDefault();
+  document.addEventListener("selectionchange", () => typing() && predict());
+
   // ---- Words to coordinate. The self-check runs while typing.
-  let checkTimer, checkRun = 0;
-  $("words").oninput = () => {
+  let checkTimer, checkRun = 0, unfinished = false;
+  field.oninput = () => {
+    checkRun++; // an answer about the old text would be wrong now
+    predict();
     clearTimeout(checkTimer);
-    checkTimer = setTimeout(check, 250);
+    checkTimer = setTimeout(() => check(), 250);
   };
-  async function check() {
+  field.onblur = (e) => {
+    hideMatches();
+    predictedFor = "";
+    if (!unfinished || e.relatedTarget === $("decode").querySelector(".main")) return;
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(() => check(true), 250); // not while a button is being pressed
+  };
+  // Shows how far the typing is, and reports whether it is still going on.
+  function progress(s) {
+    if (!s.count || (!s.typing && s.count >= 6)) return false;
+    unfinished = true;
+    $("pass-dec-box").hidden = true;
+    $("check").className = "status";
+    $("check").textContent = s.typing ? `Word ${s.position} of 6` : `${s.count} of 6 words` +
+      (s.count === 5 ? ". Put a ? where a word is missing to recover it." : "");
+    return true;
+  }
+  async function check(finished = !typing()) {
     const run = ++checkRun;
     const box = $("check");
-    const words = $("words").value;
+    const words = field.value;
+    unfinished = false;
+    if (!finished && words.trim()) {
+      // Half a word is not a mistake yet.
+      const s = await suggest();
+      if (run !== checkRun) return;
+      if (progress(s)) return;
+    }
     if (!words.trim()) {
       box.className = "status";
       box.replaceChildren();
@@ -219,9 +310,10 @@
       parts.push(el("ul", { className: "fixes" }, ...p.suggestions.map((s) => {
         const b = el("button", { type: "button", className: "quiet" }, s.words, el("small", { textContent: s.reason }));
         b.onclick = () => {
-          $("words").value = s.words;
+          field.value = s.words;
+          hideMatches();
           clearDecode();
-          check();
+          check(true);
         };
         return el("li", {}, b);
       })));
@@ -234,7 +326,8 @@
     return busy(e.target, async () => {
       const run = ++decodeRun;
       clearTimeout(checkTimer);
-      await check();
+      hideMatches();
+      await check(true);
       const out = $("decode-out");
       const password = $("pass-dec-box").hidden ? "" : $("pass-dec").value;
       const r = await call("decode", { words: $("words").value, password });
@@ -252,7 +345,34 @@
       showOnMap(p.place);
     });
   };
-  $("words").onkeydown = (e) => {
+  field.onkeydown = (e) => {
+    if (e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === "Tab" && !e.shiftKey && predicting) {
+      // Typed faster than the answer: take the word as soon as it is known.
+      e.preventDefault();
+      predicting.then(() => matches ? accept(0) : $("decode").querySelector(".main").focus());
+      return;
+    }
+    if (matches && !e.shiftKey) {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (step) {
+        e.preventDefault();
+        const n = matches.words.length;
+        const to = moved ? (chosen + step + n) % n : step > 0 ? Math.min(1, n - 1) : n - 1;
+        moved = true;
+        return choose(to);
+      }
+      if (e.key === "Tab" || (e.key === "Enter" && moved)) {
+        e.preventDefault();
+        return accept(chosen);
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        hideMatches();
+        predictedFor = state();
+        return;
+      }
+    }
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       $("decode").requestSubmit();

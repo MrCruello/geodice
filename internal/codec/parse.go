@@ -45,22 +45,7 @@ func Format(w [6]int) string {
 // Tokens splits text into words. Case and separators do not matter, and "?"
 // stands for a missing word.
 func Tokens(text string) []string {
-	text = strings.ToLower(norm.NFKC.String(text))
-	text = strings.Map(func(r rune) rune {
-		switch {
-		case r == '\u200b' || r == '\ufeff' || r == '\u00ad' || r == '\u2060':
-			return -1
-		case r >= '\u2010' && r <= '\u2015' || r == '\u2212':
-			return '-'
-		}
-		return r
-	}, text)
-	var parts []string
-	for _, f := range strings.FieldsFunc(text, func(r rune) bool {
-		return strings.ContainsRune(" \t\r\n.,;:/|_+\"'()[]<>-", r) || r == '\u00a0'
-	}) {
-		parts = append(parts, f)
-	}
+	parts := strings.FieldsFunc(Normalize(text), separates)
 	// Four words of the list contain a hyphen. Neither half of "drop-down",
 	// "felt-tip", "t-shirt" and "yo-yo" is misread by joining them again.
 	var out []string
@@ -75,6 +60,31 @@ func Tokens(text string) []string {
 		out = append(out, parts[i])
 	}
 	return out
+}
+
+// Normalize removes differences that do not matter: case, letter variants,
+// kinds of hyphen and invisible characters.
+func Normalize(text string) string {
+	text = strings.ToLower(norm.NFKC.String(text))
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r == '\u200b' || r == '\ufeff' || r == '\u00ad' || r == '\u2060':
+			return -1
+		case r >= '\u2010' && r <= '\u2015' || r == '\u2212':
+			return '-'
+		}
+		return r
+	}, text)
+}
+
+func separates(r rune) bool {
+	return strings.ContainsRune(" \t\r\n.,;:/|_+\"'()[]<>-", r) || r == '\u00a0'
+}
+
+// IsSeparator reports whether a character of the original text ends a word.
+func IsSeparator(r rune) bool {
+	n := Normalize(string(r))
+	return n != "" && strings.TrimFunc(n, separates) == ""
 }
 
 func isWord(s string) bool { _, ok := wordlist.Index(s); return ok }

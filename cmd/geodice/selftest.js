@@ -46,6 +46,14 @@
     const fix = await until("suggestion", () => document.querySelector("#check .fixes button")?.textContent);
     expect("swapped words caught", fix.startsWith(plain));
 
+    $("words").focus();
+    $("words").value = "unrivaled spiri";
+    $("words").setSelectionRange(15, 15);
+    $("words").dispatchEvent(new Event("input", { bubbles: true }));
+    const match = await until("prediction", () => [...document.querySelectorAll("#matches [role=option]")].find((e) => e.textContent === "spirits"));
+    match.click();
+    expect("word prediction", $("words").value === "unrivaled spirits ");
+
     let blocked = false;
     try {
       await fetch("https://www.example.com/", { mode: "no-cors" });

@@ -49,7 +49,12 @@
     <h2 id="h-decode">Words to coordinate</h2>
     <form id="decode" autocomplete="off" novalidate>
       <label for="words">Six words</label>
-      <textarea id="words" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="unrivaled spirits undercoat energetic flaccid playtime"></textarea>
+      <textarea id="words" rows="2" aria-autocomplete="list" aria-controls="matches" aria-describedby="predict-hint" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="unrivaled spirits undercoat energetic flaccid playtime"></textarea>
+      <div id="predict">
+        <p id="predict-hint" class="hint">Type two letters to see matching words.</p>
+        <div id="matches" role="listbox" aria-label="Matching words" hidden></div>
+      </div>
+      <p id="predict-count" class="spoken" aria-live="polite"></p>
       <div id="check" class="status" aria-live="polite"></div>
       <div id="pass-dec-box" class="box" hidden>
         <label for="pass-dec">Password</label>

@@ -67,6 +67,10 @@ const expect = (what, ok) => { console.log((ok ? "ok    " : "FAIL  ") + what); i
   await page.press("#words", "Enter");
   await page.waitForFunction(() => document.querySelector("#decode-out .big")?.textContent.startsWith("48.858"));
 
+  const before = requests.length;
+  await require("./predict.cjs")(page, expect, (n) => shots && page.screenshot({ path: `${shots}/${n}.png`, fullPage: true }));
+  expect("typing sends nothing", requests.length === before);
+
   await page.uncheck("#protect");
   await page.locator("#map").click({ position: { x: 60, y: 60 } });
   await page.waitForFunction((o) => document.querySelector("#coord").value !== o, "48.8583701, 2.2944813");
@@ -83,6 +87,12 @@ const expect = (what, ok) => { console.log((ok ? "ok    " : "FAIL  ") + what); i
   await page.setViewportSize({ width: 375, height: 800 });
   await page.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
   expect("fits a phone", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  if (shots) { await page.emulateMedia({ colorScheme: "dark" }); await page.screenshot({ path: shots + "/phone-dark.png", fullPage: true }); }
+  if (shots) {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.click("#words");
+    await page.fill("#words", "unrivaled spirits under");
+    await page.waitForSelector("#matches [role=option]");
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: shots + "/phone-dark.png", fullPage: true }); }
   await browser.close();
 })().catch((e) => { console.error(e.message); process.exit(1); });

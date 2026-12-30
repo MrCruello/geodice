@@ -16,6 +16,7 @@ import android.location.Location;
 import android.location.LocationManager;
 import android.location.provider.ProviderProperties;
 import android.os.SystemClock;
+import android.view.WindowInsets;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -110,6 +111,46 @@ public class AppTest {
         app.onActivity(a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
         until("innerWidth<innerHeight", "true");
         assertEquals("true", js("document.documentElement.scrollWidth<=innerWidth"));
+    }
+
+    private void tap(String element) throws Exception {
+        js("(" + element + ").scrollIntoView({block:'center'})");
+        SystemClock.sleep(700);
+        String[] at = js("(r=>[(r.left+r.width/2)*devicePixelRatio,(r.top+r.height/2)*devicePixelRatio].join())(("
+                + element + ").getBoundingClientRect())").split(",");
+        int[] origin = new int[2];
+        app.onActivity(a -> a.web.getLocationOnScreen(origin));
+        device.click(origin[0] + (int) Float.parseFloat(at[0]), origin[1] + (int) Float.parseFloat(at[1]));
+    }
+
+    private boolean keyboardShown() {
+        AtomicReference<Boolean> shown = new AtomicReference<>();
+        app.onActivity(a -> shown.set(a.web.getRootWindowInsets().isVisible(WindowInsets.Type.ime())));
+        return shown.get();
+    }
+
+    @Test
+    public void predictsWords() throws Exception {
+        device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1");
+        tap("words");
+        for (int i = 0; i < 100 && !keyboardShown(); i++) {
+            SystemClock.sleep(100);
+        }
+        assertTrue("no keyboard", keyboardShown());
+        inst.sendStringSync("unriv");
+        until("document.querySelector('#matches [role=option]')?.textContent", "unrivaled");
+        tap("document.querySelector('#matches [role=option]')");
+        until("words.value", "unrivaled ");
+        inst.sendStringSync("spirits undercoa");
+        until("document.querySelector('#matches [role=option]')?.textContent", "undercoat");
+        tap("document.querySelector('#matches [role=option]')");
+        until("words.value", "unrivaled spirits undercoat ");
+        SystemClock.sleep(500);
+        assertTrue("the keyboard closed", keyboardShown());
+        assertEquals("words", js("document.activeElement.id"));
+        inst.sendStringSync("zo");
+        until("document.getElementById('check').textContent", "Word 4 of 6");
+        device.takeScreenshot(new java.io.File(inst.getTargetContext().getFilesDir(), "predict.png"));
     }
 
     @Test

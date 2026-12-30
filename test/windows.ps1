@@ -13,6 +13,9 @@ $w = 'my password' | & "$dist\geodice-cli.exe" encode --password '48.8583701, 2.
 $d = 'my password' | & "$dist\geodice-cli.exe" decode --password $w 2>$null
 Expect 'cli password round trip' ($d[0] -match '48\.8583688, 2\.2944812')
 
+$null = '' | & "$dist\geodice-cli.exe" decode 2>$null
+Expect 'cli without words stops when there is no keyboard' ($LASTEXITCODE -eq 2)
+
 # Server, on a chosen port
 $s = Start-Process "$dist\geodice-server.exe" -ArgumentList '--port', '9123' -PassThru -WindowStyle Hidden
 Start-Sleep 3
@@ -48,3 +51,5 @@ Expect 'the self-test passed' ($p.ExitCode -eq 0)
 $after = @(Get-ChildItem $env:TEMP -Directory -Filter 'geodice-*').Count
 Get-ChildItem $env:TEMP -Recurse -Filter 'geodice-*' -Directory | Get-ChildItem -Recurse -File | Select-Object -First 10 | ForEach-Object { Say "left behind: $($_.FullName)" }
 Expect 'the temporary profile was deleted' ($after -le $before)
+
+exit 0 # not the exit status of the last program that was started

@@ -47,6 +47,14 @@ button { font: inherit; border-radius: 6px; padding: 8px 14px; cursor: pointer; 
 button:hover { filter: brightness(1.1); }
 button:disabled { opacity: .55; cursor: progress; }
 .hint { color: var(--soft); font-size: 14px; }
+/* One line that scrolls sideways and keeps its height, so nothing jumps. */
+#predict { height: 48px; display: flex; align-items: center; min-width: 0; }
+#predict .hint { margin: 0; }
+#matches { display: flex; gap: 8px; overflow-x: auto; padding: 4px; margin: 0 -4px; scrollbar-width: none; }
+#matches::-webkit-scrollbar { display: none; }
+#matches [role=option] { flex: none; border: 1px solid var(--accent); border-radius: 6px; padding: 6px 13px; color: var(--accent); cursor: pointer; user-select: none; }
+#matches [aria-selected=true] { background: var(--accent); color: var(--accent-ink); }
+.spoken { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .status { min-height: 26px; font-size: 14px; padding: 4px 0; color: var(--soft); }
 .status.ok { color: var(--accent); font-weight: 600; }
 .status.bad { color: var(--err); }
