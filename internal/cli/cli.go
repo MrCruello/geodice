@@ -21,6 +21,9 @@ const usage = `geodice: any place on Earth, to the metre, in six words. Works of
   geodice-cli check  [--json] SIX WORDS
   geodice-cli passphrase
 
+Without SIX WORDS, decode and check ask for them, and the Tab key completes
+each word.
+
   --password  ask for a password, or read it from the first line of the input
               when the input is not a keyboard
   --format    %s
@@ -34,6 +37,7 @@ type Env struct {
 	In           io.Reader
 	Out, Err     io.Writer
 	ReadPassword func(prompt string) (string, error) // nil if In is not a terminal
+	ReadWords    func() (string, error)              // the same; see AskWords
 }
 
 // Run executes one command and returns the exit status.
@@ -81,6 +85,13 @@ func Run(args []string, version string, env Env) int {
 		fmt.Fprintln(env.Out, "geodice", version)
 		return 0
 	case "encode", "decode", "check":
+		if text == "" && cmd != "encode" && env.ReadWords != nil {
+			var err error
+			if text, err = env.ReadWords(); err != nil {
+				fmt.Fprintln(env.Err, "geodice-cli:", err)
+				return 1
+			}
+		}
 		if text == "" {
 			return bad(cmd + " needs a coordinate or six words")
 		}

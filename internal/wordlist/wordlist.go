@@ -3,6 +3,7 @@ package wordlist
 
 import (
 	_ "embed"
+	"slices"
 	"strings"
 )
 
@@ -28,6 +29,33 @@ func Word(i int) string { return words[i] }
 
 // Index returns the index of an exact, lower-case word.
 func Index(w string) (int, bool) { i, ok := index[w]; return i, ok }
+
+// Complete returns the indexes of all words that start with prefix, in
+// alphabetical order. If there are none, it returns the words whose start is
+// one typing mistake away from it, closest first, and exact is false.
+func Complete(prefix string) (out []int, exact bool) {
+	for i, w := range words {
+		if strings.HasPrefix(w, prefix) {
+			out = append(out, i)
+		}
+	}
+	n := len([]rune(prefix))
+	if len(out) > 0 || n < 4 { // shorter ones resemble too many words
+		return out, true
+	}
+	dist := map[int]int{}
+	for i, w := range words {
+		for l := n - 1; l <= n+1 && l <= len(w); l++ {
+			if Distance(prefix, w[:l]) <= 1 {
+				out = append(out, i)
+				dist[i] = Distance(prefix, w)
+				break
+			}
+		}
+	}
+	slices.SortStableFunc(out, func(a, b int) int { return dist[a] - dist[b] })
+	return out, false
+}
 
 // Near returns the indexes of words within maxDist edits of w, closest first.
 func Near(w string, maxDist int) []int {

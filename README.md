@@ -11,6 +11,9 @@ Any place on Earth, to the metre, in six words from the
 * **Self-checking.** One wrong word, or two words in the wrong order, is always
   detected. Other mistakes are missed about once in 7,776 times. geodice suggests
   corrections and can recover one missing word.
+* **Word prediction.** Type two or more letters and pick the word, even after a
+  small typing mistake. The sixth word is never filled in from the other five,
+  because that would hide a mistake in them.
 * **Optional password.** The coordinate is encrypted before it becomes words. A
   wrong password gives a wrong place, never an error.
 * **Offline on every device**: Windows, Android, or one HTML file for any
@@ -92,6 +95,7 @@ geodice-cli check unrivaled spirits undercoat energetic flaccid playtime
 geodice-cli encode --password '48.8583701, 2.2944813'
 ```
 
+`decode` and `check` without words ask for them, and Tab completes each word.
 `--json` gives machine-readable output. To pass a password from a script, send
 it as the first line of the input. In PowerShell, put a coordinate that contains
 quotes or commas between quotes.

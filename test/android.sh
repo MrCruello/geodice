@@ -17,7 +17,8 @@ run_test() {
 if [ "$api" -ge 30 ]; then
   adb install -r "$apk/app-debug.apk" && adb install -r "$apk/app-debug-androidTest.apk" || fail install
   adb shell appops set $app android:mock_location allow
-  for t in convertsBothWays rotationKeepsTheText opensMapsApp cannotUseTheInternet location1Refused location2FillsInThePosition; do run_test $t; done
+  for t in convertsBothWays rotationKeepsTheText predictsWords opensMapsApp cannotUseTheInternet location1Refused location2FillsInThePosition; do run_test $t; done
+  adb shell cat "/sdcard/Android/data/$app/files/predict.png" > "android-predict-$api.png"
   adb uninstall $app; adb uninstall $app.test
 fi
 

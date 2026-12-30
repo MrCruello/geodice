@@ -185,7 +185,10 @@ func Call(method, input string) (output string) {
 			output = `{"error":{"message":"internal error"}}`
 		}
 	}()
-	var in struct{ Input, Format, Words, Password string }
+	var in struct {
+		Input, Format, Words, Password string
+		Cursor                         int
+	}
 	if err := json.Unmarshal([]byte(input), &in); err != nil {
 		return reply(map[string]failure{"error": {Message: "invalid request"}})
 	}
@@ -198,6 +201,8 @@ func Call(method, input string) (output string) {
 		v, err = Decode(in.Words, in.Password)
 	case "check":
 		v = Check(in.Words)
+	case "suggest":
+		v = suggestUTF16(in.Words, in.Cursor, 6)
 	case "passphrase":
 		v, err = Passphrase()
 	case "formats":

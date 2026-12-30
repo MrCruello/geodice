@@ -46,6 +46,7 @@ const tile = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
     await page.click("#check .fixes button");
     await page.waitForSelector("#check.ok");
     expect("typo repaired", (await page.inputValue("#words")) === PLAIN);
+    await require("./predict.cjs")(page, expect);
     expect("phone-only buttons hidden", await page.locator("#locate-box").isHidden());
     expect("no network request", page.net.length === 0);
     if (name === "geodice.html") {
