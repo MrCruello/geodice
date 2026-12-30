@@ -75,11 +75,20 @@ func run(args []string) int {
 			scale = float64(dpi) / 96
 		}
 	}
+	width, height := uint(1080*scale), uint(780*scale)
+	// Stay inside small screens, and leave room for the taskbar.
+	metric := windows.NewLazySystemDLL("user32.dll").NewProc("GetSystemMetrics")
+	if x, _, _ := metric.Call(0); x > 0 {
+		width = min(width, uint(x))
+	}
+	if y, _, _ := metric.Call(1); y > 0 {
+		height = min(height, uint(y)-uint(y)/8)
+	}
 	w := webview2.NewWithOptions(webview2.WebViewOptions{
 		DataPath:  data,
 		AutoFocus: true,
 		WindowOptions: webview2.WindowOptions{
-			Title: "geodice " + version, Width: uint(1080 * scale), Height: uint(780 * scale), IconId: 1, Center: true,
+			Title: "geodice " + version, Width: width, Height: height, IconId: 1, Center: true,
 		},
 	})
 	if w == nil {

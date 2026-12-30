@@ -20,6 +20,7 @@
   async function test() {
     await until("start", () => document.documentElement?.dataset.ready);
     expect("no startup error", $("fatal").hidden);
+    expect("the window fits the screen", outerWidth <= screen.width && outerHeight <= screen.height);
     expect("no map", $("map-section").hidden);
     $("coord").value = "48.8583701, 2.2944813";
     $("encode").requestSubmit();
@@ -40,7 +41,8 @@
     expect("protected round trip: " + found, found === "48.8583688, 2.2944812");
 
     $("words").value = "spirits unrivaled undercoat energetic flaccid playtime";
-    $("words").dispatchEvent(new Event("input"));
+    $("words").dispatchEvent(new Event("input", { bubbles: true }));
+    expect("an edit removes the old result", !document.querySelector("#decode-out .big"));
     const fix = await until("suggestion", () => document.querySelector("#check .fixes button")?.textContent);
     expect("swapped words caught", fix.startsWith(plain));
 
