@@ -15,6 +15,7 @@
   <p>Any place on Earth, to the metre, in six words.</p>
 </header>
 
+<p id="starting" class="note">Starting… If this message stays, this browser is too old for geodice, or JavaScript is switched off. Please update the browser.</p>
 <p id="fatal" class="note error" role="alert" hidden></p>
 
 <main>
@@ -23,6 +24,10 @@
     <form id="encode" autocomplete="off" novalidate>
       <label for="coord">Coordinate (WGS84)</label>
       <input id="coord" class="mono" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="48.8583701, 2.2944813">
+      <div id="locate-box" hidden>
+        <button type="button" class="quiet" id="locate">Use my location</button>
+        <p id="locate-status" class="hint" aria-live="polite"></p>
+      </div>
       <label for="format">Format</label>
       <select id="format"><option value="auto">Detect automatically</option></select>
       <label class="check"><input id="protect" type="checkbox"> Protect with a password</label>
@@ -65,6 +70,7 @@
       <button type="button" class="main" id="show-map">Show map</button>
     </div>
     <div id="map" hidden></div>
+    <p id="map-error" class="note" role="status" hidden></p>
     <p id="map-hint" class="hint" hidden>Click the map to turn that point into words. Zoom in fully to see the one-metre square.</p>
   </section>
 </main>

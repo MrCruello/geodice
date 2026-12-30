@@ -16,7 +16,7 @@ body {
   margin: 0; padding: 24px clamp(14px, 4vw, 40px) 40px; background: var(--bg); color: var(--ink);
   font: 16px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
 }
-header, main, footer, #fatal { max-width: 1120px; margin-inline: auto; }
+header, main, footer, #fatal, #starting { max-width: 1120px; margin-inline: auto; }
 header { margin-bottom: 20px; }
 h1 { margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -.02em; }
 header p, footer p { margin: 2px 0 0; color: var(--soft); }
@@ -37,6 +37,8 @@ textarea { resize: vertical; display: block; margin-bottom: 0; }
 .check { display: flex; align-items: center; gap: 9px; padding: 6px 0; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
 .box { background: var(--tint); border-radius: 6px; padding: 12px; margin: 2px 0 6px; }
+#locate-box .hint { margin: 6px 0 4px; }
+#locate-status:empty { display: none; }
 .box .hint { margin: 6px 0 0; }
 .row { display: flex; gap: 8px; align-items: flex-start; }
 button { font: inherit; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
@@ -50,6 +52,8 @@ button:disabled { opacity: .55; cursor: progress; }
 .status.bad { color: var(--err); }
 .note { border-radius: 6px; padding: 10px 12px; margin: 14px 0 0; background: var(--warn-bg); color: var(--warn); overflow-wrap: anywhere; }
 .note.error { background: var(--err-bg); color: var(--err); }
+
+#fatal, #starting { margin-block: 0 16px; }
 
 /* The six words are numbered with die faces: their order matters. */
 .words { list-style: none; margin: 18px 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 8px; }

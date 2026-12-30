@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+
+	"github.com/MrCruello/geodice/web"
 )
 
 var version = "dev"
@@ -53,8 +55,8 @@ func parseConfig(args []string, getenv func(string) string, out io.Writer) (conf
 	port := fs.String("port", env("GEODICE_PORT", "8080"), "TCP port to listen on (GEODICE_PORT)")
 	fs.StringVar(&c.host, "host", env("GEODICE_HOST", "127.0.0.1"), "address to listen on; use 0.0.0.0 if the reverse proxy is on another machine (GEODICE_HOST)")
 	fs.StringVar(&c.basePath, "base-path", env("GEODICE_BASE_PATH", "/"), "path under which the proxy publishes geodice, if it forwards the full path (GEODICE_BASE_PATH)")
-	fs.StringVar(&c.tileURL, "tile-url", env("GEODICE_TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png"), "map tile address; \"none\" removes the map (GEODICE_TILE_URL)")
-	fs.StringVar(&c.attribution, "tile-attribution", env("GEODICE_TILE_ATTRIBUTION", `&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors`), "map credit, as HTML (GEODICE_TILE_ATTRIBUTION)")
+	fs.StringVar(&c.tileURL, "tile-url", env("GEODICE_TILE_URL", web.OSMTiles), "map tile address; \"none\" removes the map (GEODICE_TILE_URL)")
+	fs.StringVar(&c.attribution, "tile-attribution", env("GEODICE_TILE_ATTRIBUTION", web.OSMAttribution), "map credit, as HTML (GEODICE_TILE_ATTRIBUTION)")
 	show := fs.Bool("version", false, "print the version and exit")
 	if err := fs.Parse(args); err != nil {
 		return c, err

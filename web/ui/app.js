@@ -3,14 +3,19 @@
   const $ = (id) => document.getElementById(id);
   const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content || "";
 
-  // ---- Calls into the Go core: bound directly in the desktop app, in a
-  // WebAssembly worker in the browser. Nothing is sent to the server.
+  // ---- Calls into the Go core: bound directly in the desktop app, otherwise
+  // in a WebAssembly worker. The single-file versions carry the core inside
+  // the page; the server version loads it from fixed files.
   const desktop = typeof window.geodiceCall === "function";
+  const embedded = !!$("core-wasm");
+  const android = window.geodiceAndroid;
   let send;
   if (desktop) {
     send = (method, input) => window.geodiceCall(method, input);
+  } else if (embedded && !(window.DecompressionStream && window.WebAssembly && window.Worker)) {
+    send = () => Promise.reject(new Error("this browser is too old. Please update it, or use another one."));
   } else {
-    const worker = new Worker("worker.js");
+    const worker = embedded ? embeddedWorker() : new Worker("worker.js");
     const waiting = new Map();
     let next = 1;
     worker.onmessage = (e) => {
@@ -24,9 +29,20 @@
       worker.postMessage({ id: next++, method, input });
     });
   }
+  function embeddedWorker() {
+    const code = new Blob([$("core-js").textContent], { type: "text/javascript" });
+    const w = new Worker(URL.createObjectURL(code));
+    (async () => {
+      const packed = Uint8Array.from(atob($("core-wasm").textContent.trim()), (c) => c.charCodeAt(0));
+      const wasm = await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+      w.postMessage({ wasm }, [wasm]);
+    })().catch((e) => fatal("geodice could not start: " + e.message));
+    return w;
+  }
   const call = async (method, input = {}) => JSON.parse(await send(method, JSON.stringify(input)));
 
   function fatal(message) {
+    $("starting").hidden = true;
     $("fatal").textContent = message;
     $("fatal").hidden = false;
   }
@@ -149,7 +165,7 @@
       if (r.error) return out.replaceChildren(note(r.error.message, true));
       const p = r.ok;
       out.replaceChildren(wordsView(p.words),
-        el("div", { className: "actions" }, copyButton(p.words, "Copy words")),
+        el("div", { className: "actions" }, copyButton(p.words, "Copy words"), ...mapsButton(p.place)),
         el("p", { className: "hint", textContent: `Read as ${p.detected}. ` + (p.protected
           ? "Protected: the password is needed to find the place."
           : "Not protected: anyone can turn these words back into the place.") }),
@@ -223,7 +239,7 @@
       const p = r.ok;
       out.replaceChildren(
         el("div", { className: "place" }, el("p", { className: "big mono", textContent: p.place.formats.dd }),
-          el("div", { className: "actions" }, copyButton(p.place.formats.dd, "Copy coordinate"))),
+          el("div", { className: "actions" }, copyButton(p.place.formats.dd, "Copy coordinate"), ...mapsButton(p.place))),
         ...p.warnings.map((w) => note(w)), placeView(p.place));
       showOnMap(p.place);
     });
@@ -235,21 +251,57 @@
     }
   };
 
-  // ---- Map (server version only, and only after the visitor asks for it)
+  // ---- Android: position and maps app. The app itself has no internet access.
+  function mapsButton(place) {
+    if (!android) return [];
+    const b = el("button", { type: "button", className: "quiet", textContent: "Open in maps app" });
+    b.title = "Your maps app will receive this place";
+    b.onclick = () => {
+      if (!android.openMap(place.lat, place.lon)) b.textContent = "No maps app found";
+    };
+    return [b];
+  }
+  if (android) {
+    $("locate-box").hidden = false;
+    $("locate").onclick = () => {
+      $("locate").disabled = true;
+      $("locate-status").textContent = "Looking for your position…";
+      android.locate();
+    };
+    // Called by the app with {lat, lon, accuracy, done} or {error}.
+    window.geodiceLocation = (r) => {
+      if (r.done || r.error) $("locate").disabled = false;
+      if (r.error) return void ($("locate-status").textContent = r.error);
+      const m = r.accuracy < 10 ? r.accuracy.toFixed(1) : Math.round(r.accuracy);
+      if (!r.done) return void ($("locate-status").textContent = `Position known to about ${m} m, improving…`);
+      $("coord").value = `${r.lat.toFixed(7)}, ${r.lon.toFixed(7)}`;
+      $("format").value = "auto";
+      clearEncode();
+      $("locate-status").textContent = `Your phone reports this position as accurate to about ${m} m.` +
+        (r.accuracy > 1 ? " The words mark one square metre, so the real spot may be several squares away." : "");
+    };
+  }
+
+  // ---- Map (only where a tile address is set, and only after a click)
   const tileURL = desktop ? "" : meta("geodice-tiles");
   let map, layer, lastPlace;
   if (tileURL) {
     $("map-section").hidden = false;
     $("tile-host").textContent = new URL(tileURL.replace(/\{[^}]*\}/g, "0"), location.href).host;
   }
-  $("mode").textContent = desktop
+  $("mode").textContent = desktop || android
     ? "Offline version: this app makes no network connections."
+    : embedded && !tileURL ? "Offline version: this page makes no network connections."
+    : embedded ? "Everything is calculated in this page. Only map images are loaded, and only after you ask for them."
     : "Everything is calculated in this browser. Coordinates, words and passwords are not sent to the server.";
 
   $("show-map").onclick = async () => {
     $("show-map").disabled = true;
-    document.head.append(el("link", { rel: "stylesheet", href: "leaflet/leaflet.css" }));
-    try {
+    if (embedded) {
+      document.head.append(el("style", { textContent: $("leaflet-css").textContent }));
+      document.head.append(el("script", { textContent: $("leaflet-js").textContent }));
+    } else try {
+      document.head.append(el("link", { rel: "stylesheet", href: "leaflet/leaflet.css" }));
       await new Promise((resolve, reject) =>
         document.head.append(el("script", { src: "leaflet/leaflet.js", onload: resolve, onerror: reject })));
     } catch {
@@ -260,7 +312,16 @@
     $("map").hidden = $("map-hint").hidden = false;
     map = L.map("map", { worldCopyJump: true }).setView([20, 0], 2);
     map.attributionControl.setPrefix(false);
-    L.tileLayer(tileURL, { maxZoom: 23, maxNativeZoom: 19, attribution: meta("geodice-attribution") }).addTo(map);
+    const tiles = L.tileLayer(tileURL, { maxZoom: 23, maxNativeZoom: 19, attribution: meta("geodice-attribution") }).addTo(map);
+    let loaded = false;
+    tiles.on("tileload", () => { loaded = true; $("map-error").hidden = true; });
+    tiles.on("tileerror", () => {
+      if (loaded) return;
+      $("map-error").textContent = "The map images could not be loaded. " + (location.protocol === "file:"
+        ? "The map service may refuse pages opened straight from a disk; it works when this file is on a website. The words are not affected."
+        : "Check your connection. The words are not affected.");
+      $("map-error").hidden = false;
+    });
     map.on("click", (e) => {
       const p = e.latlng.wrap();
       $("coord").value = `${p.lat.toFixed(7)}, ${p.lng.toFixed(7)}`;
@@ -292,6 +353,7 @@
     } catch (e) {
       fatal("geodice could not start: " + (e?.message || e));
     }
+    $("starting").hidden = true;
     document.documentElement.dataset.ready = "true";
   })();
 })();
