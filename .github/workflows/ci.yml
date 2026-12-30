@@ -43,6 +43,8 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+      - run: ./scripts/build.sh wasm
+        shell: bash
       - run: go test ./...
       - uses: actions/download-artifact@v5
         with:
