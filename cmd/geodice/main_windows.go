@@ -7,7 +7,9 @@ import (
 	_ "embed"
 	"os"
 	"runtime"
+	"strings"
 	"time"
+	"unsafe"
 
 	"github.com/jchv/go-webview2"
 	"github.com/jchv/go-webview2/webviewloader"
@@ -57,8 +59,9 @@ func run(args []string) int {
 		return 1
 	}
 	defer func() {
-		// The engine needs a moment to let go of its files.
-		for range 40 {
+		// The engine would keep its files in use until this program ends.
+		stopEngine()
+		for range 100 {
 			if os.RemoveAll(data) == nil {
 				return
 			}
@@ -111,6 +114,28 @@ func run(args []string) int {
 	w.SetHtml(web.SinglePage())
 	w.Run()
 	return code
+}
+
+// stopEngine ends the WebView2 processes that this program started. They use a
+// profile of their own, so no other program depends on them.
+func stopEngine() {
+	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return
+	}
+	defer windows.CloseHandle(snap)
+	e := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
+	for err = windows.Process32First(snap, &e); err == nil; err = windows.Process32Next(snap, &e) {
+		if e.ParentProcessID != windows.GetCurrentProcessId() ||
+			!strings.EqualFold(windows.UTF16ToString(e.ExeFile[:]), "msedgewebview2.exe") {
+			continue
+		}
+		if h, err := windows.OpenProcess(windows.PROCESS_TERMINATE|windows.SYNCHRONIZE, false, e.ProcessID); err == nil {
+			windows.TerminateProcess(h, 0)
+			windows.WaitForSingleObject(h, 5000)
+			windows.CloseHandle(h)
+		}
+	}
 }
 
 func alert(text string) {

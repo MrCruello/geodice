@@ -46,4 +46,5 @@ Expect 'no connection to another computer' (@($tcp | Where-Object { $_.State -ne
 Expect 'the window closed' ($p.WaitForExit(60000))
 Expect 'the self-test passed' ($p.ExitCode -eq 0)
 $after = @(Get-ChildItem $env:TEMP -Directory -Filter 'geodice-*').Count
+Get-ChildItem $env:TEMP -Recurse -Filter 'geodice-*' -Directory | Get-ChildItem -Recurse -File | Select-Object -First 10 | ForEach-Object { Say "left behind: $($_.FullName)" }
 Expect 'the temporary profile was deleted' ($after -le $before)
