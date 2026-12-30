@@ -150,7 +150,7 @@ public class AppTest {
         assertEquals("words", js("document.activeElement.id"));
         inst.sendStringSync("zo");
         until("document.getElementById('check').textContent", "Word 4 of 6");
-        device.takeScreenshot(new java.io.File(inst.getTargetContext().getExternalFilesDir(null), "predict.png"));
+        device.takeScreenshot(new java.io.File(inst.getTargetContext().getFilesDir(), "predict.png"));
     }
 
     @Test
