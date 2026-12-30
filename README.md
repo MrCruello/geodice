@@ -25,7 +25,7 @@ Get the files from the [latest release](../../releases/latest).
 | File | What it is |
 |---|---|
 | `geodice.exe` | Offline Windows app with a window |
-| `geodice.apk` | Offline Android app (Android 8 or later) |
+| `geodice.apk` | Offline Android app (Android 8 or later, with an [up-to-date WebView](#android)) |
 | `geodice.html` | Offline version in one file, for any recent browser |
 | `geodice-map.html` | The same, with an optional online map |
 | `geodice-cli.exe` | Offline command line version for Windows |
@@ -54,8 +54,10 @@ The app has no internet permission, so Android itself keeps it offline.
 the first time. "Open in maps app" hands a place to the maps app you have
 installed.
 
-The page inside is shown by Android System WebView, which updates like any other
-app. If geodice says that the browser is too old, update that.
+The page inside is shown by Android System WebView (or Chrome, on some phones),
+which updates like any other app. geodice is tested with version 83, from 2020,
+and later. Android 8 and 9 came with older versions: if geodice says that the
+browser is too old, update that app.
 
 To check that an APK is genuine, compare its certificate:
 

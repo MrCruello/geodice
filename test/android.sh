@@ -35,4 +35,13 @@ sleep 12
 adb shell pidof $app > /dev/null || fail "the app stopped"
 adb logcat -d | grep -E "FATAL EXCEPTION|JavascriptException" && fail "crash"
 adb exec-out screencap -p > "android-screenshot-$api.png"
-say "ok    release app starts on Android API $api"
+# The page must be running, or, with a WebView from before 2020, say why not.
+adb shell uiautomator dump /sdcard/ui.xml > /dev/null || fail "read the screen"
+ui=$(adb shell cat /sdcard/ui.xml)
+if [ "$api" -ge 30 ]; then
+  grep -q "Use my location" <<< "$ui" || fail "the page did not start"
+  say "ok    release app runs on Android API $api"
+else
+  grep -q "too old for geodice" <<< "$ui" || fail "no explanation for the old WebView"
+  say "ok    old WebView is explained on Android API $api"
+fi
