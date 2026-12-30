@@ -13,7 +13,8 @@ Any place on Earth, to the metre, in six words from the
   corrections and can recover one missing word.
 * **Optional password.** The coordinate is encrypted before it becomes words. A
   wrong password gives a wrong place, never an error.
-* **Two versions**: fully offline, or a web server with a map.
+* **Offline on every device**: Windows, Android, or one HTML file for any
+  browser. There is also a web server version with a map.
 
 ![The server version, showing the words for the Eiffel Tower on a map](docs/images/server.png)
 
@@ -23,12 +24,16 @@ Get the files from the [latest release](../../releases/latest).
 
 | File | What it is |
 |---|---|
-| `geodice.exe` | Offline app with a window |
-| `geodice-cli.exe` | Offline command line version |
-| `geodice-server.exe` | Web server version, with map |
+| `geodice.exe` | Offline Windows app with a window |
+| `geodice.apk` | Offline Android app (Android 8 or later, with an [up-to-date WebView](#android)) |
+| `geodice.html` | Offline version in one file, for any recent browser |
+| `geodice-map.html` | The same, with an optional online map |
+| `geodice-cli.exe` | Offline command line version for Windows |
+| `geodice-server.exe` | Web server version for Windows, with map |
 | `geodice-server-linux-amd64` | The same server for Linux |
 
-They are single files for 64-bit Windows 10 or 11, with nothing to install.
+All versions give the same words. The Windows programs are single files for
+64-bit Windows 10 or 11, with nothing to install.
 `geodice.exe` needs Microsoft's WebView2 Runtime, which Windows 11 and most
 Windows 10 computers already have.
 
@@ -38,6 +43,36 @@ PC". To verify a download, compare this with `SHA256SUMS`:
 ```powershell
 Get-FileHash .\geodice.exe
 ```
+
+### Android
+
+Open `geodice.apk` on the phone. Android asks you to allow installing apps from
+your browser or file manager, because geodice does not come from an app store.
+
+The app has no internet permission, so Android itself keeps it offline.
+"Use my location" reads the phone's satellite position, and asks for permission
+the first time. "Open in maps app" hands a place to the maps app you have
+installed.
+
+The page inside is shown by Android System WebView (or Chrome, on some phones),
+which updates like any other app. geodice is tested with version 83, from 2020,
+and later. Android 8 and 9 came with older versions: if geodice says that the
+browser is too old, update that app.
+
+To check that an APK is genuine, compare its certificate:
+
+```bash
+apksigner verify --print-certs geodice.apk
+```
+
+SHA-256: `a41c082e34d7798db767230a53f8ac9233e5cb2b44aa4ca42c2e0c72e65ace3b`
+
+### HTML files
+
+Save the file and double-click it. `geodice.html` is not allowed to make any
+network request. `geodice-map.html` loads OpenStreetMap images only after you
+click "Show map". OpenStreetMap may refuse images to pages opened from a disk;
+the map then works once the file is on a website, and the words always work.
 
 ## Coordinates it understands
 
@@ -145,6 +180,13 @@ With [Go](https://go.dev/dl/) and a Bash shell, on any system:
 
 ```bash
 ./scripts/build.sh
+```
+
+The HTML files are built too. The Android app also needs Java 17 or later and the
+Android SDK:
+
+```bash
+./scripts/build-android.sh
 ```
 
 The word format is described in [docs/FORMAT.md](docs/FORMAT.md).

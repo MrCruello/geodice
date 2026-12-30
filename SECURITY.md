@@ -32,6 +32,22 @@ WebView2 browser engine behind the window is pointed at a proxy that does not
 exist. The engine's temporary profile is deleted when the window closes.
 WebView2 updates are installed by Windows itself, separately from geodice.
 
+## HTML versions
+
+`geodice.html` carries a content policy that forbids every network request.
+`geodice-map.html` allows images from OpenStreetMap only, and asks for them only
+after you click "Show map"; the notes about maps below then apply. Browser
+extensions can read any page, so use a browser you trust. An HTML file is easy to
+alter: check it against `SHA256SUMS` if you did not download it yourself.
+
+## Android version
+
+The app does not have the internet permission, so Android blocks any connection.
+It asks for one permission, location, and only when you tap "Use my location".
+Places and passwords are not stored, backed up or offered to autofill. "Open in
+maps app" gives the place to another app, which may well be online. What you
+copy goes to the clipboard, which the keyboard and other apps may read.
+
 ## Server version
 
 The server only delivers fixed files. Coordinates, words and passwords are
