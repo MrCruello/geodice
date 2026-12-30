@@ -1,0 +1,4 @@
+/dist/
+/web/generated/*
+!/web/generated/README
+*.syso

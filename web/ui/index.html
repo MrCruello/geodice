@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!--head-->
+<title>geodice</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <h1>geodice</h1>
+  <p>Any place on Earth, to the metre, in six words.</p>
+</header>
+
+<p id="fatal" class="note error" role="alert" hidden></p>
+
+<main>
+  <section aria-labelledby="h-encode">
+    <h2 id="h-encode">Coordinate to words</h2>
+    <form id="encode" autocomplete="off" novalidate>
+      <label for="coord">Coordinate (WGS84)</label>
+      <input id="coord" class="mono" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="48.8583701, 2.2944813">
+      <label for="format">Format</label>
+      <select id="format"><option value="auto">Detect automatically</option></select>
+      <label class="check"><input id="protect" type="checkbox"> Protect with a password</label>
+      <div id="protect-box" class="box" hidden>
+        <label for="pass-enc">Password</label>
+        <div class="row">
+          <input id="pass-enc" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">
+          <button type="button" class="quiet" data-reveal="pass-enc">Show</button>
+        </div>
+        <button type="button" class="quiet" id="suggest-pass">Suggest a strong password</button>
+        <p class="hint">There is no recovery. If the password is lost, so is the place.</p>
+      </div>
+      <button type="submit" class="main">Get six words</button>
+    </form>
+    <div id="encode-out" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="h-decode">
+    <h2 id="h-decode">Words to coordinate</h2>
+    <form id="decode" autocomplete="off" novalidate>
+      <label for="words">Six words</label>
+      <textarea id="words" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="unrivaled spirits undercoat energetic flaccid playtime"></textarea>
+      <div id="check" class="status" aria-live="polite"></div>
+      <div id="pass-dec-box" class="box" hidden>
+        <label for="pass-dec">Password</label>
+        <div class="row">
+          <input id="pass-dec" type="password" autocomplete="off" spellcheck="false" autocapitalize="off">
+          <button type="button" class="quiet" data-reveal="pass-dec">Show</button>
+        </div>
+      </div>
+      <button type="submit" class="main">Find the place</button>
+    </form>
+    <div id="decode-out" aria-live="polite"></div>
+  </section>
+
+  <section id="map-section" class="wide" aria-labelledby="h-map" hidden>
+    <h2 id="h-map">Map</h2>
+    <div id="map-intro">
+      <p>Map images come from <strong id="tile-host"></strong>. That service can tell roughly which area you look at. Your words and password are never sent.</p>
+      <button type="button" class="main" id="show-map">Show map</button>
+    </div>
+    <div id="map" hidden></div>
+    <p id="map-hint" class="hint" hidden>Click the map to turn that point into words. Zoom in fully to see the one-metre square.</p>
+  </section>
+</main>
+
+<footer><p id="mode"></p></footer>
+<script src="app.js"></script>
+</body>
+</html>

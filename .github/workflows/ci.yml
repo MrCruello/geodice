@@ -1,0 +1,84 @@
+name: Test and release
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: ./scripts/build.sh
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+      - run: node test/wasm.mjs
+      - name: Browser test through nginx
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq nginx-light
+          npm install --no-save --no-package-lock playwright@1.56
+          npx playwright install --with-deps chromium
+          mkdir -p "$RUNNER_TEMP/ng" && cp test/nginx.conf "$RUNNER_TEMP/ng/"
+          chmod +x dist/geodice-server-linux-amd64
+          dist/geodice-server-linux-amd64 --port 19001 &
+          GEODICE_PORT=19002 dist/geodice-server-linux-amd64 --base-path /full/geodice &
+          nginx -p "$RUNNER_TEMP/ng" -c nginx.conf &
+          sleep 3
+          node test/e2e.cjs http://127.0.0.1:18080/tools/geodice/
+          node test/e2e.cjs http://127.0.0.1:18080/full/geodice/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+  windows:
+    needs: linux
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: go test ./...
+      - uses: actions/download-artifact@v5
+        with:
+          name: dist
+          path: dist
+      - run: ./test/windows.ps1 dist
+        shell: pwsh
+        timeout-minutes: 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-test
+          path: windows-*
+  release:
+    needs: [linux, windows]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: artifacts
+      - name: Publish, if this version has no release yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(cat VERSION)"
+          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag exists"; exit 0; fi
+          (cd artifacts/dist && sha256sum -c SHA256SUMS)
+          {
+            echo "Download \`geodice.exe\` for the offline app, or \`geodice-server.exe\` for the web server with a map. See the [README](https://github.com/$GITHUB_REPOSITORY#readme)."
+            echo
+            echo "<details><summary>Result of the automatic test of these files on Windows</summary>"
+            echo; echo '```'; cat artifacts/windows-test/windows-test.txt; echo '```'; echo "</details>"
+          } > notes.md
+          gh release create "$tag" --target "$GITHUB_SHA" --title "geodice $tag" --notes-file notes.md \
+            artifacts/dist/* THIRD-PARTY-NOTICES.txt
