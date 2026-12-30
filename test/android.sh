@@ -8,6 +8,13 @@ say() { echo "$*" | tee -a "$report"; }
 fail() { say "FAIL  $*"; adb logcat -d > "android-log-$api.txt"; adb exec-out screencap -p > "android-fail-$api.png"; exit 1; }
 : > "$report"
 
+# The emulator's own apps sometimes freeze on a slow machine, and the dialog
+# about it would cover geodice. A freeze of geodice itself is an error.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
+adb logcat -c
+frozen() { adb logcat -d | grep -E "ANR in $app"; }
+
 run_test() {
   adb shell am force-stop $app
   out=$(adb shell am instrument -w -e class "$app.AppTest#$1" $app.test/androidx.test.runner.AndroidJUnitRunner)
@@ -18,6 +25,7 @@ if [ "$api" -ge 30 ]; then
   adb install -r "$apk/app-debug.apk" && adb install -r "$apk/app-debug-androidTest.apk" || fail install
   adb shell appops set $app android:mock_location allow
   for t in convertsBothWays rotationKeepsTheText predictsWords opensMapsApp cannotUseTheInternet location1Refused location2FillsInThePosition; do run_test $t; done
+  frozen && fail "geodice froze"
   adb exec-out run-as $app cat files/predict.png > "android-predict-$api.png"
   adb uninstall $app; adb uninstall $app.test
 fi
@@ -46,4 +54,5 @@ for try in 1 2 3 4 5; do
   [ $try = 5 ] && fail "the screen does not show: $want"
   sleep 3
 done
+frozen && fail "geodice froze"
 say "ok    release app shows \"$want\" on Android API $api"
